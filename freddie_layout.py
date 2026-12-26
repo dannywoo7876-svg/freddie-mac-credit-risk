@@ -38,7 +38,7 @@ ORIG_SENTINELS = {
 }
 
 
-def load(path, cols, usecols=None, nrows=None): # path: file path; cols: column names to attach; usecols/nrows are optional
+def load(path, cols, usecols=None, nrows=None):
     """Read a pipe-delimited Freddie Mac file.
 
     1. Read only the first row and check the column count against `cols`.
@@ -54,4 +54,4 @@ def load(path, cols, usecols=None, nrows=None): # path: file path; cols: column 
             'Check the file layout before going on.'
         )
     return pd.read_csv(path, sep='|', header=None, names=cols,
-                       usecols=usecols, dtype=str, nrows=nrows) # names=cols: use our column names; dtype=str: avoid errors such as reading '00' as 0
+                       usecols=usecols, dtype=str, nrows=nrows)
