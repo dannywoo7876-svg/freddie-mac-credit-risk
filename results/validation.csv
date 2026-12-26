@@ -1,0 +1,53 @@
+vintage,check,rule,rows_flagged,action
+2016,Duplicate loans,loan_id unique,0,drop
+2016,Duplicate loan-months,"(loan_id, period) unique",0,keep the worse status
+2016,Performance loans not in origination,every loan_id in origination file,0,drop
+2016,Loan ID does not match vintage,starts with F16,0,investigate
+2016,Unknown delinquency status,delinq_status == 'XX',0,treat as unknown
+2016,Months delinquent above loan age,delinq_status <= loan_age,4,keep: loan_age restarts after a modification
+2016,HARP loans,harp_flag == 'Y',2525,exclude
+2016,FICO not available,code in user guide,0,Missing band
+2016,FICO out of range,300-850,0,investigate
+2016,LTV not available,code in user guide,0,Missing band
+2016,LTV out of range,6-105,0,investigate
+2016,DTI not available,code in user guide,3,Missing band
+2016,DTI out of range,0-65,0,investigate
+2017,Duplicate loans,loan_id unique,0,drop
+2017,Duplicate loan-months,"(loan_id, period) unique",0,keep the worse status
+2017,Performance loans not in origination,every loan_id in origination file,0,drop
+2017,Loan ID does not match vintage,starts with F17,0,investigate
+2017,Unknown delinquency status,delinq_status == 'XX',0,treat as unknown
+2017,Months delinquent above loan age,delinq_status <= loan_age,14,keep: loan_age restarts after a modification
+2017,HARP loans,harp_flag == 'Y',1804,exclude
+2017,FICO not available,code in user guide,8,Missing band
+2017,FICO out of range,300-850,0,investigate
+2017,LTV not available,code in user guide,0,Missing band
+2017,LTV out of range,6-105,0,investigate
+2017,DTI not available,code in user guide,2,Missing band
+2017,DTI out of range,0-65,0,investigate
+2018,Duplicate loans,loan_id unique,0,drop
+2018,Duplicate loan-months,"(loan_id, period) unique",0,keep the worse status
+2018,Performance loans not in origination,every loan_id in origination file,0,drop
+2018,Loan ID does not match vintage,starts with F18,0,investigate
+2018,Unknown delinquency status,delinq_status == 'XX',0,treat as unknown
+2018,Months delinquent above loan age,delinq_status <= loan_age,10,keep: loan_age restarts after a modification
+2018,HARP loans,harp_flag == 'Y',511,exclude
+2018,FICO not available,code in user guide,15,Missing band
+2018,FICO out of range,300-850,0,investigate
+2018,LTV not available,code in user guide,1,Missing band
+2018,LTV out of range,1-998,0,investigate
+2018,DTI not available,code in user guide,2,Missing band
+2018,DTI out of range,0-65,0,investigate
+2022,Duplicate loans,loan_id unique,0,drop
+2022,Duplicate loan-months,"(loan_id, period) unique",0,keep the worse status
+2022,Performance loans not in origination,every loan_id in origination file,0,drop
+2022,Loan ID does not match vintage,starts with F22,0,investigate
+2022,Unknown delinquency status,delinq_status == 'XX',0,treat as unknown
+2022,Months delinquent above loan age,delinq_status <= loan_age,0,keep: loan_age restarts after a modification
+2022,HARP loans,harp_flag == 'Y',0,exclude
+2022,FICO not available,code in user guide,9,Missing band
+2022,FICO out of range,300-850,0,investigate
+2022,LTV not available,code in user guide,0,Missing band
+2022,LTV out of range,1-998,0,investigate
+2022,DTI not available,code in user guide,4,Missing band
+2022,DTI out of range,0-65,0,investigate
