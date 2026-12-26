@@ -1,31 +1,63 @@
-# Freddie Mac Mortgage Credit Risk: Can Origination Data Pick Out 12-Month Defaults?
+# Can origination data pick out 12-month mortgage defaults?
+
+**Short answer: it ranks risk well, but it cannot pick out individual defaults.**
+
+- Trained on 2016-2018 loans and tested on 2022, a model with credit score, LTV and DTI reaches an **AUC of 0.77**.
+- The riskiest 10% of 2022 loans contain **40% of the defaults**, but about 97% of the loans in that group did not default.
+- **FICO does most of the work** (0.76 on its own). LTV added nothing on its own in 2022 (0.51, the same as chance).
+- The model kept the order of risk but not the level: it expected 0.27% of 2022 loans to default and 0.69% did.
+
+![AUC by variable, development and 2022](results/ranking_power.png)
 
 ## Problem
 When Freddie Mac buys a mortgage from a bank, it did not underwrite that loan itself and it carries the loss if the borrower stops paying.
 This project asks: **using only information known at origination (credit score, LTV, DTI), how well can we tell which loans will default within their first 12 months?**
 
-- **v1 (this release):** how does the 12-month default rate differ across credit score and LTV bands?
-- **v2 (planned):** how well does this information rank loans by risk (scorecard, AUC / Gini, out-of-time test)?
-
 ## Data
 - Freddie Mac Single-Family Loan-Level Dataset, **sample files** (50,000 loans per year)
   - Origination file: one row per loan (credit score, LTV, DTI, first payment date, ...)
   - Monthly performance file: one row per loan per month, observed up to June 2026
-- **Development sample:** 2016, 2017, 2018 (first 12 months of every loan fall before COVID)
+- **Development sample:** 2016, 2017, 2018 (the first 12 months of almost every loan fall before COVID)
 - **Out-of-time test sample:** 2022 (kept aside, not used to choose methods)
 - The raw data is **not included** in this repository (Freddie Mac terms of use). To reproduce:
   1. Register and sign in at Freddie Mac (Clarity Data Intelligence) and open the SFLLD Data Download page
   2. Download `sample_2016.zip`, `sample_2017.zip`, `sample_2018.zip`, `sample_2022.zip`
-  3. Unzip into `data/sample_YYYY/` (e.g. `data/sample_2017/sample_orig_2017.txt`, `sample_perf_2017.txt`)
+  3. Unzip into `data/sample_YYYY/` (e.g. `data/sample_2017/sample_orig_2017.txt`, `sample_perf_2017.txt`), or keep the files anywhere and pass that folder with `--data-dir`
+
+## How to run
+```
+git clone https://github.com/dannywoo7876-svg/freddie-mac-credit-risk.git
+cd freddie-mac-credit-risk
+pip install -r requirements.txt
+```
+
+**Dashboard** (uses the saved results, so no data download is needed):
+```
+streamlit run app.py
+```
+
+**Full analysis** (needs the sample files):
+```
+python run.py --data-dir path/to/data
+```
+Other vintages work the same way, e.g. `python run.py --dev 2017 2018 --test 2022`. To run the notebooks with data outside the repository, set `FREDDIE_DATA_DIR` to that folder.
 
 ## Repository structure
 | File | Content |
 |---|---|
-| `freddie_layout.py` | Column names for the two files, not-available codes, and a `load()` helper |
-| `notebooks/01_load_and_validate.ipynb` | Steps 1-3: load, explore and validate the 2017 sample |
-| `notebooks/02_default_flag_and_rates.ipynb` | Steps 4-7: 12-month default flag, pool 2016-2018, default rate by FICO and LTV |
+| `run.py` | Runs everything and saves tables and charts to `results/` |
+| `app.py` | Streamlit dashboard on the saved results |
+| `config.py` | Years, bands and data location |
+| `freddie_layout.py` | Column names, not-available codes and file loading |
+| `pipeline.py` | Raw files to one row per loan with a 12-month default flag |
+| `validate.py` | The same data checks for every vintage |
+| `evaluate.py` | Default rates by band, model, AUC / Gini / KS |
+| `plots.py` | Charts |
+| `notebooks/01`-`03` | The analysis step by step, with outputs |
 
 ## Validation findings (2017 sample)
+The checks for all four vintages are in [`results/validation.csv`](results/validation.csv).
+
 | Check | Result | Action |
 |---|---|---|
 | Duplicate loans / duplicate loan-months | 0 | none |
@@ -34,7 +66,7 @@ This project asks: **using only information known at origination (credit score, 
 | VantageScore not available | all 50,000 | column not used |
 | HARP loans | 1,804 | excluded: DTI not underwritten, LTV can exceed 100% |
 | `loan_age` restarts after a loan modification | found in the data | first 12 months defined from `first_payment_date`, not `loan_age` |
-| Value ranges after excluding HARP | FICO 572-834, LTV 6-100, DTI 1-50 | within valid ranges (same check passed for 2016 and 2018) |
+| Value ranges after excluding HARP | FICO 572-834, LTV 6-100, DTI 1-50 | within valid ranges |
 
 ## Default definition
 A loan **defaults (1)** if, in months 0-11 after its first payment date, it is ever **3 or more payments behind (90+ days delinquent)** or shows **RA** (property acquired after foreclosure). A loan that catches up later still counts as a default.
@@ -50,41 +82,41 @@ Loans whose first 12 months are not fully visible:
 
 Unknown (NaN) loans are left out of the default-rate denominator.
 
-## Results (development sample 2016-2018)
-145,160 loans (HARP excluded), 344 defaults, 12-month default rate about **0.24%**
-
-| Vintage | Loans | Known outcome | Defaults | Default rate |
+## Results
+| Sample | Loans | Known outcome | Defaults | Default rate |
 |---|---|---|---|---|
 | 2016 | 47,475 | 45,665 | 63 | 0.14% |
 | 2017 | 48,196 | 46,560 | 177 | 0.38% |
 | 2018 | 49,489 | 46,981 | 104 | 0.22% |
+| **2016-2018 (development)** | 145,160 | 139,206 | 344 | 0.25% |
+| **2022 (out-of-time test)** | 50,000 | 49,432 | 340 | 0.69% |
 
-| FICO band | Default rate | | LTV band | Default rate |
+![Default rate by FICO, LTV and DTI band](results/default_rates.png)
+
+Bands with fewer than 100 loans (FICO below 620, Missing) are in [`results/default_rates.csv`](results/default_rates.csv) but not in the chart.
+
+| Ranking power | AUC 2016-2018 | AUC 2022 | Gini 2022 | KS 2022 |
 |---|---|---|---|---|
-| <620 (n=87) | 0.00% | | <=60 | 0.19% |
-| 620-679 | 0.99% | | 60-80 | 0.19% |
-| 680-739 | 0.32% | | 80-90 | 0.25% |
-| 740+ | 0.11% | | >90 | 0.47% |
+| FICO + LTV + DTI model | 0.76 | 0.77 | 0.53 | 0.43 |
+| FICO | 0.73 | 0.76 | 0.52 | 0.39 |
+| LTV | 0.60 | 0.51 | 0.02 | 0.05 |
+| DTI | 0.59 | 0.55 | 0.11 | 0.13 |
 
-- **FICO clearly separates defaults**: the 620-679 band defaults about 9 times as often as the 740+ band.
-- **LTV makes a smaller difference**: flat up to 80%, about 2.5 times higher above 90%.
+The model is a logistic regression fitted on 2016-2018 only and applied to 2022 unchanged.
 
 ## Limitations
-- Defaults are rare (0.24%, 344 loans), so band rates can move a lot with a few loans.
-- The <620 band has only 87 loans with a known outcome; its 0% rate cannot be trusted (Freddie Mac buys very few such loans).
-- Sample files only (50,000 loans per year), not the full dataset.
+- Defaults are rare (344 in development, 340 in the test), so the AUC intervals are about 0.05-0.07 wide.
+- Loans with late-starting records count only if a default was seen, which slightly overstates default rates.
+- The predicted probabilities are too low for 2022, so the model would need recalibrating before use.
 - 2016-2018 was a benign credit period; results may not hold in a downturn.
-- Bands look at one variable at a time; FICO and LTV are not yet combined.
+- Sample files only (50,000 loans per year), not the full dataset.
 
 ## Next steps
-- Measure ranking power with a single number: AUC, Gini, KS
-- WoE / IV binning and a logistic regression scorecard
-- Out-of-time test on the 2022 sample, and stability check (PSI)
-- Markov roll-rate model: monthly transition matrix (current, 30, 60, 90+, prepaid) -> 12-month default probability compared with the observed rate
-- A few validation queries in SQL (DuckDB)
+- WoE / IV binning for a full scorecard, and a stability check (PSI)
+- Markov roll-rate model compared with the observed 12-month default rate
 
 ## Tools
-Python (pandas, NumPy, Matplotlib), Jupyter
+Python (pandas, NumPy, scikit-learn, Matplotlib), Streamlit, Jupyter
 
 ---
-AI assistant (Claude) used as a tutor and code reviewer; all analysis code was written and run by me.
+Built with an AI assistant (Claude), which wrote much of the code in this version. The data-cleaning rules, default definition and choice of samples are my own decisions.
