@@ -112,6 +112,8 @@ The model is a logistic regression fitted on 2016-2018 only and applied to 2022 
 - Sample files only (50,000 loans per year), not the full dataset.
 
 ## Next steps
+- Recalibrate the model so that predicted default rates match recent vintages
+- Test more origination variables (loan purpose, occupancy, interest rate)
 - WoE / IV binning for a full scorecard, and a stability check (PSI)
 - Markov roll-rate model compared with the observed 12-month default rate
 
@@ -119,4 +121,4 @@ The model is a logistic regression fitted on 2016-2018 only and applied to 2022 
 Python (pandas, NumPy, scikit-learn, Matplotlib), Streamlit, Jupyter
 
 ---
-Built with an AI assistant (Claude), which wrote much of the code in this version. The data-cleaning rules, default definition and choice of samples are my own decisions.
+Developed with AI coding assistance (Claude). The data-cleaning rules, default definition and choice of samples are my own decisions.
